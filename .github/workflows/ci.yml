@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Ensure Rust >= 1.89
+        run: |
+          rustc --version
+          major="$(rustc --version | awk '{print $2}' | cut -d. -f1)"
+          minor="$(rustc --version | awk '{print $2}' | cut -d. -f2)"
+          if (( major < 1 || (major == 1 && minor < 89) )); then
+            rustup update stable --no-self-update
+          fi
+          rustc --version
+
+      - name: Run unit tests
+        run: cargo test --manifest-path cli/Cargo.toml --locked
+
+      - name: Build release binaries
+        run: cargo build --release --manifest-path cli/Cargo.toml --locked
+
+      - name: Check CLI help flags
+        run: |
+          ./cli/target/release/tinyasr-cli --help
+          ./cli/target/release/tinyasr-dictate --help
+          ./cli/target/release/tinyasr-dictate --version
+
+      - name: Check shell scripts
+        run: |
+          bash -n scripts/*.sh
+          shellcheck scripts/*.sh
+
+      - name: Smoke test setup dry-run
+        run: ./scripts/setup.sh --dry-run --no-apt --skip-shortcut

@@ -55,7 +55,10 @@ fn try_main() -> Result<(), String> {
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut args = env::args().skip(1);
+    parse_args_from(env::args().skip(1))
+}
+
+fn parse_args_from(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 
     let mut input = None;
     let mut lang = "en".to_string();
@@ -142,4 +145,43 @@ fn print_help() {
            --threads N    CPU threads to use (default: number of available cores).\n\
            --help         Show this help.\n"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn to_args(items: &[&str]) -> impl Iterator<Item = String> {
+        items.iter().map(|item| (*item).to_string()).collect::<Vec<_>>().into_iter()
+    }
+
+    #[test]
+    fn parse_args_parses_input_and_options() {
+        let parsed = parse_args_from(to_args(&[
+            "sample.mp4",
+            "--lang",
+            "en",
+            "--srt",
+            "out.srt",
+            "--beam",
+            "1",
+            "--threads",
+            "2",
+        ]))
+        .expect("valid args");
+
+        assert_eq!(parsed.input, PathBuf::from("sample.mp4"));
+        assert_eq!(parsed.lang, "en");
+        assert_eq!(parsed.srt, Some(PathBuf::from("out.srt")));
+        assert_eq!(parsed.beam, 1);
+        assert_eq!(parsed.threads, 2);
+    }
+
+    #[test]
+    fn parse_args_rejects_missing_or_duplicate_input() {
+        assert!(parse_args_from(to_args(&[])).is_err());
+        assert!(parse_args_from(to_args(&["a.wav", "b.wav"])).is_err());
+        assert!(parse_args_from(to_args(&["a.wav", "--unknown"])).is_err());
+        assert!(parse_args_from(to_args(&["a.wav", "--beam", "zero"])).is_err());
+    }
 }

@@ -2,6 +2,10 @@
 name = "tinyasr-cli"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
+description = "Offline push-to-talk Wayland/PipeWire dictation and CLI transcription powered by tinyasr"
+repository = "https://github.com/rakeshjain/tinyasr-dictation"
+readme = "../README.md"
 
 [[bin]]
 name = "tinyasr-cli"

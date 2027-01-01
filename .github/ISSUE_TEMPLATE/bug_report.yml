@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a bug in tinyasr-dictate, tinyasr-cli, or setup scripts
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Press Alt+Space ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Output from `journalctl --user -n 30 --no-pager | grep -i tinyasr` or stderr.
+      render: text
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: |
+        - Distro & desktop (e.g. Ubuntu 26.04, GNOME Wayland)
+        - PipeWire / pw-record version
+        - rustc --version
+    validations:
+      required: true
