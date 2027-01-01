@@ -39,11 +39,41 @@ enum DictateAction {
 }
 
 fn main() {
+    match env::args().nth(1).as_deref() {
+        Some("--help" | "-h") => {
+            print_help();
+            return;
+        }
+        Some("--version" | "-V") => {
+            println!("tinyasr-dictate {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some(other) => {
+            eprintln!("error: unknown argument: {other}\nTry: tinyasr-dictate --help");
+            process::exit(1);
+        }
+        None => {}
+    }
+
     if let Err(error_message) = try_main() {
         notify_best_effort("Dictation error", &error_message);
         eprintln!("error: {error_message}");
         process::exit(1);
     }
+}
+
+fn print_help() {
+    println!(
+        "Usage: tinyasr-dictate [--help | --version]\n\
+         \n\
+         Toggle offline push-to-talk dictation on Linux (Wayland/PipeWire):\n\
+           - First call:  start recording from the default PipeWire microphone\n\
+           - Second call: stop recording, transcribe locally, copy to clipboard\n\
+         \n\
+         Options:\n\
+           -h, --help     Show this help\n\
+           -V, --version  Show version\n"
+    );
 }
 
 fn try_main() -> Result<(), String> {

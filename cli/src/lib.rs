@@ -185,17 +185,20 @@ pub fn srt_entries(words: &[Word]) -> Vec<(f32, f32, String)> {
         };
         let cur_len: usize = cur.iter().map(|w| w.text.len()).sum::<usize>() + cur.len().saturating_sub(1);
         let too_long = !cur.is_empty() && cur_len + add_len > 32;
-        let ends_sentence = w.text.ends_with(['.', '?', '!']);
         let too_long_dur = !cur.is_empty() && w.start - cur_start > 2.0;
 
-        if too_long || ends_sentence || too_long_dur {
+        if too_long || too_long_dur {
             flush_entry(&mut cur, cur_start, &mut entries);
             cur_start = w.start;
         }
         if cur.is_empty() {
             cur_start = w.start;
         }
+        let ends_sentence = w.text.ends_with(['.', '?', '!']);
         cur.push(w.clone());
+        if ends_sentence {
+            flush_entry(&mut cur, cur_start, &mut entries);
+        }
     }
     flush_entry(&mut cur, cur_start, &mut entries);
     entries
@@ -236,5 +239,49 @@ pub fn srt_timestamp(secs: f32) -> String {
     format!("{h:02}:{m:02}:{s:02},{ms:03}")
 }
 
-/// How long to keep a dictate recording before forcing a stop (seconds).
-pub const DICTATE_MAX_SEC: u64 = 120;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn word(text: &str, start: f32, end: f32, join: bool) -> Word {
+        Word {
+            text: text.to_string(),
+            start,
+            end,
+            join,
+        }
+    }
+
+    #[test]
+    fn build_text_respects_join_flag() {
+        let words = vec![
+            word("Hello", 0.0, 0.3, false),
+            word(",", 0.3, 0.35, true),
+            word("world", 0.4, 0.8, false),
+            word("!", 0.8, 0.85, true),
+        ];
+        assert_eq!(build_text(&words), "Hello, world!");
+        assert_eq!(build_text(&[]), "");
+    }
+
+    #[test]
+    fn srt_entries_keeps_sentence_ending_word_in_current_cue() {
+        let words = vec![
+            word("One", 0.0, 0.3, false),
+            word("two.", 0.3, 0.6, false),
+            word("Three", 0.7, 1.0, false),
+            word("four!", 1.0, 1.4, false),
+        ];
+        let entries = srt_entries(&words);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0], (0.0, 0.6, "One two.".to_string()));
+        assert_eq!(entries[1], (0.7, 1.4, "Three four!".to_string()));
+    }
+
+    #[test]
+    fn srt_timestamp_formats_and_clamps_negative_values() {
+        assert_eq!(srt_timestamp(-1.5), "00:00:00,000");
+        assert_eq!(srt_timestamp(0.0), "00:00:00,000");
+        assert_eq!(srt_timestamp(3723.456), "01:02:03,456");
+    }
+}
