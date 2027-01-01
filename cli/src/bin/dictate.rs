@@ -303,6 +303,22 @@ fn decode_f32le_samples(bytes: &[u8]) -> (Vec<f32>, bool) {
     (samples, had_trailing_bytes)
 }
 
+fn audio_stats(samples: &[f32]) -> (f32, f32, f32) {
+    if samples.is_empty() {
+        return (0.0, 0.0, 0.0);
+    }
+    let mut sum_sq = 0.0_f64;
+    let mut peak = 0.0_f32;
+    for &sample in samples {
+        let value = f64::from(sample);
+        sum_sq += value * value;
+        peak = peak.max(sample.abs());
+    }
+    let duration_secs = samples.len() as f32 / SAMPLE_RATE as f32;
+    let rms = (sum_sq / samples.len() as f64).sqrt() as f32;
+    (duration_secs, rms, peak)
+}
+
 fn stop_and_transcribe(
     active_pid: Option<u32>,
     pid_path: &Path,
@@ -328,13 +344,25 @@ fn stop_and_transcribe(
         return Ok(());
     }
 
+    let (duration_secs, rms, peak) = audio_stats(&samples);
+    eprintln!(
+        "captured {duration_secs:.2}s ({} samples, rms={rms:.5}, peak={peak:.5})",
+        samples.len()
+    );
+
     notify_best_effort("Dictation", "Transcribing…");
 
+    let start_time = std::time::Instant::now();
     let model_dir = default_model_dir();
     let threads = thread::available_parallelism().map(|count| count.get()).unwrap_or(1);
     let (models, _temp_dir) = load_models(&model_dir, threads)?;
 
     let all_words = transcribe(&models, &samples, "en", DEFAULT_BEAM)?;
+    eprintln!(
+        "transcribed {} words in {:.2}s",
+        all_words.len(),
+        start_time.elapsed().as_secs_f32()
+    );
     let text = build_text(&all_words);
 
     if text.is_empty() {
@@ -545,5 +573,17 @@ mod tests {
         drop(first);
         let third = acquire_lock(&lock_path).expect("third lock result");
         assert!(third.is_some());
+    }
+
+    #[test]
+    fn audio_stats_computes_duration_rms_and_peak() {
+        assert_eq!(audio_stats(&[]), (0.0, 0.0, 0.0));
+        let mut samples = vec![0.0_f32; 16_000];
+        samples[0] = 0.5;
+        samples[1] = -0.5;
+        let (duration, rms, peak) = audio_stats(&samples);
+        assert!((duration - 1.0).abs() < 1e-6);
+        assert!((peak - 0.5).abs() < 1e-6);
+        assert!(rms > 0.0 && rms < 0.01);
     }
 }
