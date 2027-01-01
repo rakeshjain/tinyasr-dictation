@@ -1,0 +1,16 @@
+[package]
+name = "tinyasr-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "tinyasr-cli"
+path = "src/bin/cli.rs"
+
+[[bin]]
+name = "tinyasr-dictate"
+path = "src/bin/dictate.rs"
+
+[dependencies]
+tinyasr = { path = "..", default-features = true, features = ["std"] }
+tempfile = "3"
