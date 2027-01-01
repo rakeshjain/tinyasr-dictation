@@ -49,4 +49,4 @@ jobs:
           shellcheck scripts/*.sh
 
       - name: Smoke test setup dry-run
-        run: ./scripts/setup.sh --dry-run --no-apt --skip-shortcut
+        run: ./scripts/setup.sh --dry-run --skip-shortcut
