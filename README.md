@@ -12,9 +12,9 @@ cd tinyasr-dictation
 
 `scripts/setup.sh`:
 1. Checks/installs required system packages via `apt-get` on Debian/Ubuntu (pass `--no-apt` to skip)
-2. Verifies `rustc >= 1.89` (needed for `File::try_lock`)
+2. Verifies `rustc >= 1.89` (needed for `File::try_lock`); if missing/older, prompts to install/update via `rustup` (pass `--install-rust` to skip the prompt; choosing `n` only skips Rust setup and the build step while finishing models and shortcut setup)
 3. Downloads and SHA-256 verifies the 3 required English/VAD/paragraph models (~36 MB) from Hugging Face
-4. Runs unit tests and builds release binaries (`tinyasr-dictate` and `tinyasr-cli`)
+4. Runs unit tests and builds release binaries (`tinyasr-dictate` and `tinyasr-cli`) when Rust is ready
 5. Idempotently binds `<Alt>space` in GNOME to `cli/target/release/tinyasr-dictate` (pass `--binding '<Super>d'` to customize or `--skip-shortcut` to skip)
 
 Use `./scripts/setup.sh --dry-run` to preview without installing packages or changing `gsettings`.
