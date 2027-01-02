@@ -17,7 +17,7 @@ Include:
 
 ## Security Model & Scope
 
-- **Offline inference:** Audio is captured locally via `pw-record` and transcribed locally by the vendored Apache-2.0 `tinyasr` engine; no audio or transcript leaves the machine.
+- **Offline inference:** Audio is captured locally via `pw-record` and transcribed locally by the Apache-2.0 `tinyasr` engine (fetched from upstream at a pinned commit SHA); no audio or transcript leaves the machine.
 - **Temporary files:** Model `.gz` files are decompressed into an atomically created random temp directory (`tempfile::Builder::tempdir()`) and removed when the process exits.
 - **Subprocess safety:** Recorder arguments are passed as positional parameters to `sh -c` rather than interpolated into a shell command string; concurrent invocations are serialized with `File::try_lock()`.
 - **Model integrity:** `scripts/download-models.sh` verifies SHA-256 checksums for all downloaded model archives before moving them into place.

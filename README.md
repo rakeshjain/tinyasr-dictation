@@ -32,13 +32,14 @@ cd tinyasr-dictation
 ./scripts/setup.sh
 ```
 
-`scripts/setup.sh` runs five idempotent steps:
+`scripts/setup.sh` runs six idempotent steps:
 
 1. Checks/installs required system packages via `apt-get` on Debian/Ubuntu (pass `--no-apt` to skip).
 2. Verifies `rustc >= 1.89` (needed for `File::try_lock`); if missing or older, prompts to install/update via `rustup` (pass `--install-rust` for non-interactive setup; answering `n` only skips Rust setup and the build step while completing models and shortcut setup).
-3. Downloads and SHA-256 verifies the 3 required model files from Hugging Face (~36 MB).
-4. Runs unit tests and builds release binaries (`tinyasr-dictate` and `tinyasr-cli`).
-5. Idempotently binds `<Alt>space` in GNOME to `cli/target/release/tinyasr-dictate` (use `--binding '<Super>d'` to customize or `--skip-shortcut` to skip).
+3. Fetches the upstream `tinyasr` Rust source at a pinned commit into `vendor/tinyasr/` (~1.7 MB via sparse blobless clone, avoiding the ~2 GB model history in upstream git).
+4. Downloads and SHA-256 verifies the 3 required model files from Hugging Face (~36 MB).
+5. Runs unit tests and builds release binaries (`tinyasr-dictate` and `tinyasr-cli`).
+6. Idempotently binds `<Alt>space` in GNOME to `cli/target/release/tinyasr-dictate` (use `--binding '<Super>d'` to customize or `--skip-shortcut` to skip).
 
 Preview without making changes:
 
@@ -117,6 +118,7 @@ Options:
 ## Verification
 
 ```bash
+./scripts/fetch-tinyasr.sh
 cargo test --manifest-path cli/Cargo.toml --locked
 cargo build --release --manifest-path cli/Cargo.toml --locked
 bash -n scripts/*.sh
@@ -142,9 +144,7 @@ bash -n scripts/*.sh
 assets/
   logo.svg                 # project icon mark
   social-preview.svg       # 1280x640 social preview source
-Cargo.toml                 # vendored tinyasr library crate (zero external deps)
-LICENSE                    # Apache-2.0 license (upstream tinyasr)
-src/                       # tinyasr inference engine
+LICENSE                    # Apache-2.0 license
 cli/
   Cargo.toml               # tinyasr-cli & tinyasr-dictate crate
   Cargo.lock
@@ -152,12 +152,13 @@ cli/
   src/bin/cli.rs           # file/video transcription CLI
   src/bin/dictate.rs       # push-to-talk Wayland/PipeWire dictation
 scripts/
-  setup.sh                 # end-to-end installer (deps, Rust, models, build, shortcut)
+  setup.sh                 # end-to-end installer (deps, Rust, engine, models, build, shortcut)
+  fetch-tinyasr.sh         # fetches pinned upstream tinyasr source into vendor/tinyasr (~1.7 MB)
   download-models.sh       # fetches & SHA-256 verifies models (~36 MB)
   setup-shortcut.sh        # idempotent GNOME custom shortcut configurator
 ```
 
-Model weights are excluded from Git and fetched on demand by `scripts/download-models.sh`.
+Both upstream engine sources (`vendor/tinyasr/`) and model weights (`models/`) are excluded from Git and fetched on demand.
 
 ## Documentation & Governance
 
@@ -168,4 +169,4 @@ Model weights are excluded from Git and fetched on demand by `scripts/download-m
 
 ## Attribution
 
-Core speech recognition engine in `src/` and `LICENSE` are from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) under the Apache-2.0 license.
+Core speech recognition engine is fetched at build time from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (pinned commit `caecfc0`) under the Apache-2.0 license.

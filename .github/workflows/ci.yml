@@ -31,6 +31,9 @@ jobs:
           fi
           rustc --version
 
+      - name: Fetch upstream tinyasr
+        run: ./scripts/fetch-tinyasr.sh
+
       - name: Run unit tests
         run: cargo test --manifest-path cli/Cargo.toml --locked
 
