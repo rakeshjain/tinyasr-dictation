@@ -19,9 +19,10 @@ Usage: $0 [options]
 End-to-end setup for tinyasr-dictation on Linux (Wayland/PipeWire):
   1. Check/install required system packages (apt on Debian/Ubuntu)
   2. Verify Rust toolchain (rustc >= 1.89), optionally installing via rustup
-  3. Download and SHA-256 verify required models (~36 MB)
-  4. Run unit tests and build release binaries (when Rust >= 1.89 is ready)
-  5. Configure the GNOME custom keyboard shortcut (default: <Alt>space)
+  3. Fetch upstream tinyasr source at pinned commit (~1.7 MB, sparse clone)
+  4. Download and SHA-256 verify required models (~36 MB)
+  5. Run unit tests and build release binaries (when Rust >= 1.89 is ready)
+  6. Configure the GNOME custom keyboard shortcut (default: <Alt>space)
 
 Options:
   --binding KEY     GNOME shortcut accelerator (default: <Alt>space)
@@ -76,6 +77,7 @@ check_and_install_system_deps() {
   local -a missing_pkgs=()
   local -A cmd_to_pkg=(
     ["curl"]="curl"
+    ["git"]="git"
     ["gzip"]="gzip"
     ["pw-record"]="pipewire-bin"
     ["wl-copy"]="wl-clipboard"
@@ -87,7 +89,7 @@ check_and_install_system_deps() {
   )
 
   local cmd pkg
-  for cmd in curl gzip pw-record wl-copy notify-send setsid ffmpeg sha256sum python3; do
+  for cmd in curl git gzip pw-record wl-copy notify-send setsid ffmpeg sha256sum python3; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       pkg="${cmd_to_pkg[$cmd]}"
       if [[ ! " ${missing_pkgs[*]} " == *" $pkg "* ]]; then
@@ -172,7 +174,7 @@ check_rust_toolchain() {
     found_msg="Found rustc $(rustc --version | awk '{print $2}'), but >= 1.89 is required"
   fi
 
-  echo "$found_msg (only needed for Step 4: tests and building the binaries)."
+  echo "$found_msg (only needed for Step 5: tests and building the binaries)."
 
   if [[ "$INSTALL_RUST" -eq 1 ]]; then
     install_or_update_rust
@@ -189,32 +191,39 @@ check_rust_toolchain() {
         ;;
       *)
         echo "skip: skipping Rust setup only — continuing with models and shortcut setup."
-        echo "      (Step 4 tests/build will be skipped until Rust >= 1.89 is installed.)"
+        echo "      (Step 5 tests/build will be skipped until Rust >= 1.89 is installed.)"
         RUST_READY=0
         ;;
     esac
   else
     echo "skip: non-interactive shell and --install-rust not set; skipping Rust setup only."
-    echo "      Continuing with models and shortcut setup (Step 4 tests/build will be skipped)."
+    echo "      Continuing with models and shortcut setup (Step 5 tests/build will be skipped)."
     echo "      Re-run with --install-rust, or install manually from https://rustup.rs."
     RUST_READY=0
   fi
 }
 
-echo "==> Step 1/5: Checking system dependencies"
+echo "==> Step 1/6: Checking system dependencies"
 check_and_install_system_deps
 
-echo "==> Step 2/5: Checking Rust toolchain"
+echo "==> Step 2/6: Checking Rust toolchain"
 check_rust_toolchain
 
-echo "==> Step 3/5: Downloading and verifying models"
+echo "==> Step 3/6: Fetching upstream tinyasr source"
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  echo "dry-run: would run $SCRIPT_DIR/fetch-tinyasr.sh $REPO_ROOT/vendor/tinyasr"
+else
+  "$SCRIPT_DIR/fetch-tinyasr.sh" "$REPO_ROOT/vendor/tinyasr"
+fi
+
+echo "==> Step 4/6: Downloading and verifying models"
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "dry-run: would run $SCRIPT_DIR/download-models.sh $REPO_ROOT/models"
 else
   "$SCRIPT_DIR/download-models.sh" "$REPO_ROOT/models"
 fi
 
-echo "==> Step 4/5: Running tests and building release binaries"
+echo "==> Step 5/6: Running tests and building release binaries"
 if [[ "$RUST_READY" -eq 0 ]]; then
   echo "skip: Rust >= 1.89 not ready; skipping tests and build."
   echo "      After installing Rust, run: cargo build --release --manifest-path $REPO_ROOT/cli/Cargo.toml"
@@ -227,7 +236,7 @@ else
   cargo build --release --manifest-path "$REPO_ROOT/cli/Cargo.toml"
 fi
 
-echo "==> Step 5/5: Configuring GNOME keyboard shortcut"
+echo "==> Step 6/6: Configuring GNOME keyboard shortcut"
 if [[ "$SKIP_SHORTCUT" -eq 1 ]]; then
   echo "skip: --skip-shortcut set"
 else

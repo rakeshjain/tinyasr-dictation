@@ -5,6 +5,7 @@ Thank you for helping improve `tinyasr-dictation`.
 ## Local Development
 
 ```bash
+./scripts/fetch-tinyasr.sh
 ./scripts/download-models.sh
 cargo test --manifest-path cli/Cargo.toml --locked
 cargo build --release --manifest-path cli/Cargo.toml --locked
@@ -27,4 +28,4 @@ Requires Rust `>= 1.89` (edition 2024). See [README.md](README.md) for system pr
 
 ## Upstream Engine
 
-The pure-Rust inference engine under `src/` is vendored from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0). Prefer submitting core model or decoder changes upstream rather than diverging locally.
+The pure-Rust inference engine is fetched into `vendor/tinyasr/` (gitignored) from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0) by `scripts/fetch-tinyasr.sh` at a pinned commit SHA. Prefer submitting core model or decoder changes upstream rather than diverging locally.

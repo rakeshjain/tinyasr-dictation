@@ -16,5 +16,11 @@ name = "tinyasr-dictate"
 path = "src/bin/dictate.rs"
 
 [dependencies]
-tinyasr = { path = "..", default-features = true, features = ["std"] }
+tinyasr = { path = "../vendor/tinyasr", default-features = true, features = ["std"] }
 tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
